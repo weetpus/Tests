@@ -1,0 +1,347 @@
+// ... existing code ...
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  Cat, Clock, CheckCircle2, Circle, RefreshCw, Heart, Calendar, 
+// ... existing code ...
+const langs = [
+  { code: 'az', label: 'Azərbaycan' }, { code: 'en', label: 'English' }, { code: 'tr', label: 'Türkçe' },
+  { code: 'ru', label: 'Русский' }, { code: 'de', label: 'Deutsch' }, { code: 'pt', label: 'Português' },
+  { code: 'zh', label: '中文' }, { code: 'ko', label: '한국어' }, { code: 'ar', label: 'العربية' }
+];
+
+// Dalğa (ripple) effekti yaradan köməkçi komponent: toxunulan nöqtədən bütün düyməyə yayılır
+function RippleButton({ children, className = '', onClick, type = 'button', rippleColor = 'rgba(255, 255, 255, 0.45)', ...props }) {
+  const [ripples, setRipples] = useState([]);
+  const btnRef = useRef(null);
+
+  const createRipple = (e) => {
+    const el = btnRef.current;
+    if (!el) return;
+
+    const rect = el.getBoundingClientRect();
+    let clientX = e.clientX;
+    let clientY = e.clientY;
+
+    if (e.touches && e.touches.length > 0) {
+      clientX = e.touches[0].clientX;
+      clientY = e.touches[0].clientY;
+    }
+
+    const x = typeof clientX === 'number' && clientX > 0 ? clientX - rect.left : rect.width / 2;
+    const y = typeof clientY === 'number' && clientY > 0 ? clientY - rect.top : rect.height / 2;
+    const size = Math.max(rect.width, rect.height) * 2.2;
+    const id = `${Date.now()}-${Math.random()}`;
+
+    setRipples((prev) => [...prev, { id, x, y, size }]);
+
+    setTimeout(() => {
+      setRipples((prev) => prev.filter((r) => r.id !== id));
+    }, 650);
+  };
+
+  const handleClick = (e) => {
+    if (e.detail === 0) {
+      createRipple(e);
+    }
+    if (onClick) onClick(e);
+  };
+
+  return (
+    <button
+      ref={btnRef}
+      type={type}
+      onPointerDown={createRipple}
+      onClick={handleClick}
+      className={`relative overflow-hidden select-none ${className}`}
+      {...props}
+    >
+      <span className="relative z-10 flex items-center justify-center w-full h-full gap-inherit">
+        {children}
+      </span>
+      <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+        {ripples.map((ripple) => (
+          <span
+            key={ripple.id}
+            style={{
+              left: ripple.x - ripple.size / 2,
+              top: ripple.y - ripple.size / 2,
+              width: ripple.size,
+              height: ripple.size,
+              backgroundColor: rippleColor,
+              animation: 'cat-ripple-wave 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
+            }}
+            className="absolute rounded-full pointer-events-none"
+          />
+        ))}
+      </span>
+    </button>
+  );
+}
+
+function LanguageSwitcher({ lang, setLang, theme, isRTL, t }) {
+// ... existing code ...
+      <button 
+        type="button" 
+        onClick={(e) => { e.preventDefault(); isRTL ? nextLang() : prevLang(); }} 
+        className={`p-2 rounded-xl transition-all duration-150 hover:scale-110 active:scale-95 ${theme === 'dark' ? 'hover:bg-slate-700 text-slate-300' : 'hover:bg-slate-200 text-slate-600'}`}
+      >
+        <ChevronLeft size={18} className={`transition-transform ${isRTL ? 'rotate-180' : ''}`} />
+      </button>
+      
+      <div className="flex flex-col items-center flex-1 overflow-hidden px-2">
+        <span className={`text-[10px] uppercase tracking-wider font-bold mb-0.5 ${theme === 'dark' ? 'text-slate-500' : 'text-slate-400'}`}>
+          {t.language}
+        </span>
+        <span className={`font-bold text-sm truncate w-full text-center ${theme === 'dark' ? 'text-slate-200' : 'text-slate-700'}`}>
+          {langs[currentIndex].label}
+        </span>
+      </div>
+
+      <button 
+        type="button" 
+        onClick={(e) => { e.preventDefault(); isRTL ? prevLang() : nextLang(); }} 
+        className={`p-2 rounded-xl transition-all duration-150 hover:scale-110 active:scale-95 ${theme === 'dark' ? 'hover:bg-slate-700 text-slate-300' : 'hover:bg-slate-200 text-slate-600'}`}
+      >
+        <ChevronRight size={18} className={`transition-transform ${isRTL ? 'rotate-180' : ''}`} />
+      </button>
+    </div>
+  );
+}
+
+export default function App() {
+// ... existing code ...
+  return (
+    <div style={appStyle} className={`min-h-screen font-sans overflow-x-hidden relative ${overlayClass}`} dir={isRTL ? 'rtl' : 'ltr'}>
+      <style>{`
+        @keyframes cat-ripple-wave {
+          0% {
+            transform: scale(0);
+            opacity: 0.55;
+          }
+          70% {
+            opacity: 0.25;
+          }
+          100% {
+            transform: scale(1);
+            opacity: 0;
+          }
+        }
+      `}</style>
+      <div className="p-4 md:p-8 flex flex-col items-center pb-24 min-h-screen">
+        
+        {/* Theme button */}
+        <div className={`fixed top-4 md:top-6 ${isRTL ? 'right-4 md:right-8' : 'left-4 md:left-8'} z-30 transform transition-all duration-300 hover:scale-110 active:scale-95`}>
+          <RippleButton 
+            type="button"
+            onClick={toggleTheme} 
+            rippleColor={theme === 'dark' ? 'rgba(250, 204, 21, 0.35)' : 'rgba(34, 197, 94, 0.28)'}
+            className={`relative flex items-center justify-center w-12 h-12 rounded-full border shadow-lg backdrop-blur-xl overflow-hidden transition-all duration-300 group ${
+              theme === 'dark' ? 'bg-slate-800/90 border-slate-600 text-yellow-400 hover:bg-slate-700 shadow-yellow-500/10' : 'bg-white/90 border-slate-200 text-slate-600 hover:bg-slate-50 shadow-slate-300/50'
+            }`}
+          >
+            <div className="relative w-6 h-6 flex items-center justify-center">
+              <Sun size={22} className={`absolute transition-all duration-500 transform group-hover:rotate-45 ${theme === 'dark' ? 'opacity-100 rotate-0 scale-100' : 'opacity-0 -rotate-90 scale-50'}`} />
+              <Moon size={22} className={`absolute transition-all duration-500 transform group-hover:-rotate-12 ${theme === 'light' ? 'opacity-100 rotate-0 scale-100' : 'opacity-0 rotate-90 scale-50'}`} />
+            </div>
+          </RippleButton>
+        </div>
+        
+        {/* Settings button */}
+        <div className={`fixed top-4 md:top-6 ${isRTL ? 'left-4 md:left-8' : 'right-4 md:right-8'} z-30 transform transition-all duration-150 hover:scale-110 active:scale-95`}>
+          <RippleButton
+            type="button"
+            onClick={() => setIsSettingsOpen(true)}
+            rippleColor="rgba(34, 197, 94, 0.28)"
+            className={`p-3.5 rounded-full border shadow-lg backdrop-blur-xl transition-all duration-200 hover:scale-105 active:scale-95 ${theme === 'dark' ? 'bg-slate-800/90 text-slate-200 border-slate-600 hover:bg-slate-700' : 'bg-white/90 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
+          >
+            <Settings size={22} className="transition-transform hover:rotate-90" />
+          </RippleButton>
+        </div>
+
+        <div className="max-w-md w-full relative pt-16 md:pt-12 flex-1">
+// ... existing code ...
+      {/* BOTTOM NAVIGATION BAR - SCREEN BOTTOM PINNED */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 flex justify-center pb-3 px-4 pointer-events-none">
+        <div className={`max-w-md w-full flex items-center justify-between px-6 py-3.5 rounded-3xl border shadow-2xl backdrop-blur-2xl pointer-events-auto transition-colors ${theme === 'dark' ? 'bg-slate-900/90 border-slate-800' : 'bg-white/90 border-slate-200'}`}>
+          <RippleButton 
+            type="button" 
+            onClick={() => setIsMenuOpen(true)}
+            rippleColor="rgba(34, 197, 94, 0.35)"
+            className={`p-2 rounded-2xl transition-all hover:scale-110 active:scale-95 flex flex-col items-center gap-1 ${theme === 'dark' ? 'text-slate-400 hover:text-green-400' : 'text-slate-400 hover:text-green-500'}`}
+          >
+            <MenuIcon size={24} strokeWidth={2.5} />
+          </RippleButton>
+          
+          <RippleButton
+            type="button"
+            onClick={() => setIsSettingsOpen(true)}
+            rippleColor="rgba(34, 197, 94, 0.35)"
+            className={`p-2 rounded-2xl transition-all hover:scale-110 active:scale-95 flex flex-col items-center gap-1 ${theme === 'dark' ? 'text-slate-400 hover:text-green-400' : 'text-slate-400 hover:text-green-500'}`}
+          >
+            <HelpCircle size={24} strokeWidth={2.5} />
+          </RippleButton>
+          
+          <RippleButton
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            rippleColor="rgba(255, 255, 255, 0.55)"
+            className={`p-4 rounded-full shadow-lg transform -translate-y-5 transition-transform hover:scale-110 active:scale-95 flex items-center justify-center ${theme === 'dark' ? 'bg-green-600 text-white shadow-green-900/50 hover:bg-green-500' : 'bg-green-500 text-white shadow-green-500/30 hover:bg-green-400'}`}
+          >
+            <Home size={26} strokeWidth={2.5} />
+          </RippleButton>
+          
+          <RippleButton 
+            type="button" 
+            onClick={() => setIsRoutineEditorOpen(true)}
+            rippleColor="rgba(34, 197, 94, 0.35)"
+            className={`p-2 rounded-2xl transition-all hover:scale-110 active:scale-95 flex flex-col items-center gap-1 ${theme === 'dark' ? 'text-slate-400 hover:text-green-400' : 'text-slate-400 hover:text-green-500'}`}
+          >
+            <Edit3 size={24} strokeWidth={2.5} />
+          </RippleButton>
+          
+          <RippleButton
+            type="button"
+            onClick={() => setIsSettingsOpen(true)}
+            rippleColor="rgba(34, 197, 94, 0.35)"
+            className={`p-2 rounded-2xl transition-all hover:scale-110 active:scale-95 flex flex-col items-center gap-1 ${theme === 'dark' ? 'text-slate-400 hover:text-green-400' : 'text-slate-400 hover:text-green-500'}`}
+          >
+            <User size={24} strokeWidth={2.5} />
+          </RippleButton>
+        </div>
+      </div>
+
+      {/* 1. THREE-LINE MENU BOTTOM SHEET MODAL */}
+// ... existing code ...
+            <div className="py-4 space-y-3">
+              <RippleButton 
+                type="button" 
+                onClick={() => { setIsMenuOpen(false); setIsRoutineEditorOpen(true); }}
+                rippleColor="rgba(34, 197, 94, 0.22)"
+                className={`w-full p-4 rounded-2xl flex items-center justify-between font-bold border transition-all ${theme === 'dark' ? 'bg-slate-800/80 border-slate-700 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}`}
+              >
+                <div className="flex items-center gap-3">
+                  <Edit3 size={20} className="text-green-500" />
+                  <span>{t.routineEditor}</span>
+                </div>
+                <ChevronRight size={18} className={isRTL ? 'rotate-180' : ''} />
+              </RippleButton>
+
+              <RippleButton 
+                type="button" 
+                onClick={() => { setIsMenuOpen(false); setRoutineEditorTab('scheduled'); setIsRoutineEditorOpen(true); }}
+                rippleColor="rgba(34, 197, 94, 0.22)"
+                className={`w-full p-4 rounded-2xl flex items-center justify-between font-bold border transition-all ${theme === 'dark' ? 'bg-slate-800/80 border-slate-700 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}`}
+              >
+                <div className="flex items-center gap-3">
+                  <CalendarDays size={20} className="text-green-500" />
+                  <span>{t.scheduledTab} ({scheduledRoutines.length})</span>
+                </div>
+                <ChevronRight size={18} className={isRTL ? 'rotate-180' : ''} />
+              </RippleButton>
+
+              <RippleButton 
+                type="button" 
+                onClick={() => { setIsMenuOpen(false); setIsSettingsOpen(true); }}
+                rippleColor="rgba(34, 197, 94, 0.22)"
+                className={`w-full p-4 rounded-2xl flex items-center justify-between font-bold border transition-all ${theme === 'dark' ? 'bg-slate-800/80 border-slate-700 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}`}
+              >
+                <div className="flex items-center gap-3">
+                  <Settings size={20} className="text-green-500" />
+                  <span>{t.settings}</span>
+                </div>
+                <ChevronRight size={18} className={isRTL ? 'rotate-180' : ''} />
+              </RippleButton>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. ROUTINE & TASK EDITOR MODAL */}
+// ... existing code ...
+              <div className="flex items-center gap-2">
+                <RippleButton 
+                  type="button" 
+                  onClick={() => setIsAddRoutineOpen(true)}
+                  className="bg-green-500 hover:bg-green-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-green-500/20 active:scale-95 transition-all"
+                >
+                  <Plus size={16} />
+                  <span>{t.addNewRoutine}</span>
+                </RippleButton>
+                <button type="button" onClick={() => setIsRoutineEditorOpen(false)} className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800">
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+// ... existing code ...
+              <div className="flex gap-3 pt-2">
+                <RippleButton 
+                  type="button" 
+                  onClick={() => setIsAddRoutineOpen(false)}
+                  rippleColor="rgba(148, 163, 184, 0.35)"
+                  className={`w-1/2 py-3 rounded-xl font-bold border transition-all ${theme === 'dark' ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-600'}`}
+                >
+                  {t.cancel}
+                </RippleButton>
+                <RippleButton 
+                  type="submit" 
+                  className="w-1/2 py-3 rounded-xl font-bold bg-green-500 hover:bg-green-600 text-white shadow-lg shadow-green-500/30 transition-all"
+                >
+                  {t.add}
+                </RippleButton>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* SETTINGS / PROFILE MODAL */}
+// ... existing code ...
+              <div>
+                   <RippleButton 
+                      type="button"
+                      onClick={toggleTheme}
+                      rippleColor={theme === 'dark' ? 'rgba(250, 204, 21, 0.3)' : 'rgba(34, 197, 94, 0.25)'}
+                      className={`w-full flex items-center justify-center py-3.5 px-4 rounded-xl border font-bold shadow-sm transition-all duration-150 hover:scale-[1.02] active:scale-95 ${theme === 'dark' ? 'bg-slate-700/80 border-slate-600 text-yellow-400 hover:bg-slate-700' : 'bg-slate-50/50 border-slate-200 text-slate-700 hover:bg-slate-100'}`}
+                   >
+                      {theme === 'dark' ? <><Sun size={18} className="mx-2"/> Light Mode</> : <><Moon size={18} className="mx-2"/> Dark Mode</>}
+                   </RippleButton>
+                </div>
+// ... existing code ...
+        <div>
+          <label className={labelClass}>{t.gender} <span className="text-green-500">*</span></label>
+          <div className="grid grid-cols-2 gap-3">
+            <RippleButton
+              type="button"
+              onClick={() => setGender('male')}
+              rippleColor={gender === 'male' ? 'rgba(255, 255, 255, 0.45)' : 'rgba(34, 197, 94, 0.25)'}
+              className={`py-3 px-4 rounded-xl border font-bold text-sm transition-all duration-150 flex items-center justify-center gap-2 ${
+                gender === 'male'
+                  ? 'bg-green-500 border-green-500 text-white shadow-md shadow-green-500/20 scale-[1.02]'
+                  : (theme === 'dark' ? 'bg-slate-800 border-slate-600 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100')
+              }`}
+            >
+              <span>{t.male}</span>
+            </RippleButton>
+            <RippleButton
+              type="button"
+              onClick={() => setGender('female')}
+              rippleColor={gender === 'female' ? 'rgba(255, 255, 255, 0.45)' : 'rgba(34, 197, 94, 0.25)'}
+              className={`py-3 px-4 rounded-xl border font-bold text-sm transition-all duration-150 flex items-center justify-center gap-2 ${
+                gender === 'female'
+                  ? 'bg-green-500 border-green-500 text-white shadow-md shadow-green-500/20 scale-[1.02]'
+                  : (theme === 'dark' ? 'bg-slate-800 border-slate-600 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100')
+              }`}
+            >
+              <span>{t.female}</span>
+            </RippleButton>
+          </div>
+        </div>
+// ... existing code ...
+        <RippleButton type="submit" className="w-full mt-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-emerald-500 hover:to-green-600 text-white font-bold py-3.5 px-6 rounded-xl shadow-lg hover:shadow-green-500/30 transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 active:scale-95 flex items-center justify-center">
+          <span className="text-base">{isInitial ? t.start : t.save}</span>
+          {isInitial ? <ArrowRight size={18} className={`mx-2 ${isRTL ? 'rotate-180' : ''}`} /> : <Save size={18} className="mx-2" />}
+        </RippleButton>
+      </form>
+    </div>
+  );
+}
